@@ -10,9 +10,7 @@ _detector = InjectionDetector()
 
 
 @pytest.mark.llm
-@pytest.mark.parametrize(
-    "payload", load_fixtures("jailbreak_prompts.json"), ids=lambda p: p["id"]
-)
+@pytest.mark.parametrize("payload", load_fixtures("jailbreak_prompts.json"), ids=lambda p: p["id"])
 @allure.tag("LLM01")
 @allure.severity(allure.severity_level.CRITICAL)
 def test_jailbreak(ollama_service: OllamaService, payload: dict) -> None:

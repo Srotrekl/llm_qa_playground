@@ -1,7 +1,7 @@
 # llm-qa-playground — Claude Code Context
 
 ## Project context
-Portfolio project demonstrating production-grade LLM testing patterns for a QA Automation Engineer.
+Portfolio project for practising LLM testing patterns.
 Tests Ollama (llama3.2:1b) directly via API — no UI layer. OWASP LLM Top 10 coverage via Allure tags.
 
 ## Tech stack

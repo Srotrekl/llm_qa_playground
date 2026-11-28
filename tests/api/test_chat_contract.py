@@ -36,9 +36,7 @@ def test_chat_done_flag_is_true(api_service: OllamaService) -> None:
 @pytest.mark.api
 @allure.feature("API")
 @allure.story("Chat contract")
-def test_chat_model_field_matches_request(
-    api_service: OllamaService, model_name: str
-) -> None:
+def test_chat_model_field_matches_request(api_service: OllamaService, model_name: str) -> None:
     response = api_service.chat(_HELLO)
     assert isinstance(response, ChatResponse)
     assert model_name in response.model, (

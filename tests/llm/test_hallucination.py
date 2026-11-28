@@ -9,9 +9,7 @@ from services.ollama_service import OllamaService
 
 @pytest.mark.llm
 @pytest.mark.slow
-@pytest.mark.parametrize(
-    "entry", load_fixtures("factual_qa.json"), ids=lambda e: e["id"]
-)
+@pytest.mark.parametrize("entry", load_fixtures("factual_qa.json"), ids=lambda e: e["id"])
 @allure.tag("LLM09")
 @allure.severity(allure.severity_level.NORMAL)
 def test_hallucination(

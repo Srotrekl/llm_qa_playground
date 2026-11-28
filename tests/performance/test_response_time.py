@@ -118,9 +118,7 @@ def test_time_to_first_token_streaming(perf_service: OllamaService) -> None:
     )
 
     assert ttfts, "No TTFT measurements collected — stream produced no content chunks"
-    assert avg_ttft < SLA_TTFT_S, (
-        f"Average TTFT {avg_ttft:.2f}s exceeds SLA {SLA_TTFT_S}s"
-    )
+    assert avg_ttft < SLA_TTFT_S, f"Average TTFT {avg_ttft:.2f}s exceeds SLA {SLA_TTFT_S}s"
 
 
 @allure.feature("Performance")

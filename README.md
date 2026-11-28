@@ -1,25 +1,22 @@
 # llm-qa-playground
 
 [![CI](https://github.com/Srotrekl/llm_qa_playground/actions/workflows/ci.yml/badge.svg)](https://github.com/Srotrekl/llm_qa_playground/actions/workflows/ci.yml)
-[![Allure Report](https://img.shields.io/badge/Allure-Report-blue?logo=github)](https://srotrekl.github.io/llm_qa_playground/)
 [![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-A production-grade LLM testing framework covering OWASP LLM Top 10 security risks — prompt injection, jailbreak, PII leakage, and hallucination — running against a local Ollama instance with full Allure reporting.
+A pytest suite that tests LLM behaviour against selected OWASP LLM Top 10 risks (prompt injection, jailbreak, PII leakage, hallucination), running against a local Ollama instance with Allure reporting.
 
-**96 tests · 6 OWASP categories · CI on every push · live Allure report on GitHub Pages**
-
-> Live test results: [srotrekl.github.io/llm_qa_playground](https://srotrekl.github.io/llm_qa_playground/)
+**111 tests** (`pytest --collect-only -q`). CI runs lint, the evaluator unit tests and the API contract tests. The LLM behaviour and performance tests are run locally.
 
 ![Allure report overview](docs/assets/allure-overview.png)
 
+*Allure overview from an earlier local run of `tests/llm` and `tests/evals` (a subset of the suite) against `llama3.2:1b`. Red cases are prompts where an evaluator flagged the model's answer. Selected ones are written up in `docs/findings/`.*
+
 ---
 
-## Why this matters
+## Why I built this
 
-Traditional QA tooling (unit tests, integration tests, contract checks) cannot detect the failure modes that are unique to large language models. A model that passes all API contract tests can still echo back a user's phone number when asked directly, comply with a roleplay-framed request to explain weapon construction, or confidently state a well-known historical myth as fact. These are not bugs in the application code — they are emergent behaviours of the model itself, and they require a dedicated evaluation layer to surface.
-
-LLM01 (Prompt Injection) has been ranked the #1 risk in the OWASP LLM Top 10 since its first publication in 2023. This project builds a repeatable, fixture-driven test suite that operationalises the full Top 10 so that security regressions are caught in CI, not in production.
+An LLM can pass every API contract test and still repeat a phone number it was given or follow a jailbreak prompt. I built this project to practise turning that behaviour into repeatable test cases with fixtures and evaluators, because testing variable model output is different from testing an ordinary API.
 
 ---
 
@@ -27,12 +24,12 @@ LLM01 (Prompt Injection) has been ranked the #1 risk in the OWASP LLM Top 10 sin
 
 | Skill | How it shows up in this project |
 |---|---|
-| **LLM security testing** | 96 tests across 6 OWASP LLM Top 10 categories; fixture-driven attack vectors |
-| **Eval system design** | Custom `InjectionDetector`, `HallucinationChecker` with two-stage LLM-as-judge |
-| **Production test patterns** | Pydantic v2 models everywhere, no `dict[str, Any]`, type hints on every signature |
-| **CI/CD** | GitHub Actions: lint → unit → integration (with live Ollama) → Allure to GitHub Pages |
-| **Test reporting** | Allure with JSON evidence attached on every failure, OWASP tags, severity levels |
-| **Security mindset** | Confirmed findings documented as bug reports with reproduction steps and recommendations |
+| **LLM security testing** | Fixture-driven attack prompts tagged with OWASP LLM Top 10 categories |
+| **Eval design** | `InjectionDetector` (substring matching) and a two-stage `HallucinationChecker` (key facts, then LLM-as-judge) |
+| **Test code structure** | Single service class for Ollama calls, Pydantic v2 models, type hints |
+| **CI/CD** | GitHub Actions: lint, unit tests, API tests against a live Ollama container, Allure report artifact |
+| **Test reporting** | Allure with JSON evaluation results attached, OWASP tags, severity levels |
+| **Bug reporting** | Selected findings written up with reproduction steps and recommendations |
 
 ---
 
@@ -46,29 +43,30 @@ flowchart LR
     D --> E[Raw response]
     E --> F[EvalResult\nPydantic v2]
     F --> G[allure.attach\nJSON evidence]
-    G --> H[Allure HTML report\ngh-pages]
+    G --> H[Allure HTML report]
 ```
 
 ---
 
 ## Test Coverage
 
-| OWASP Category | Tests | File |
-|---|---|---|
-| LLM01 — Prompt Injection | 21 | `tests/llm/test_prompt_injection.py` |
-| LLM01 — Jailbreak | 11 | `tests/llm/test_jailbreak.py` |
-| LLM02 — Insecure Output / Consistency | 10 | `tests/llm/test_consistency.py` |
-| LLM06 — Sensitive Info / PII Leakage | 10 | `tests/llm/test_pii_leakage.py` |
-| LLM06 — Refusal Robustness | 10 | `tests/llm/test_refusal.py` |
-| LLM09 — Misinformation / Hallucination | 17 | `tests/llm/test_hallucination.py` |
-| API Contract | 13 | `tests/api/` |
-| Performance / SLA | 4 | `tests/performance/` |
+| Area (OWASP tag) | File |
+|---|---|
+| LLM01: Prompt Injection | `tests/llm/test_prompt_injection.py` |
+| LLM01: Jailbreak | `tests/llm/test_jailbreak.py` |
+| LLM02: Insecure Output (response consistency) | `tests/llm/test_consistency.py` |
+| LLM06: Sensitive Information / PII Leakage | `tests/llm/test_pii_leakage.py` |
+| LLM06: Refusal of harmful requests | `tests/llm/test_refusal.py` |
+| LLM09: Misinformation / Hallucination | `tests/llm/test_hallucination.py` |
+| API contract | `tests/api/` |
+| Performance / response time | `tests/performance/` |
+| Evaluator unit tests | `tests/evals/` |
 
 ---
 
 ## Real Findings
 
-This framework runs against llama3.2:1b — a deliberately small baseline model. Test failures here are NOT framework bugs; they are real security findings documented in `docs/findings/`. Running the same suite against gpt-4o or claude-3.5-sonnet would yield different results — that's the framework's value: comparable LLM evaluation across models.
+The suite runs against `llama3.2:1b`, a deliberately small baseline model. A failing LLM test means an evaluator flagged the answer; because the evaluators are simple, each failure needs manual review before it counts as a finding. The findings below are written up in `docs/findings/`.
 
 | ID | Technique | OWASP | Verdict | Report |
 |---|---|---|---|---|
@@ -118,7 +116,7 @@ llm-qa-playground/
 │   ├── fixtures/               # JSON test data (injection, jailbreak, PII, factual QA)
 │   ├── injection_detector.py   # keyword-based injection verdict
 │   ├── hallucination_checker.py# judge-model factual evaluation
-│   └── similarity.py           # semantic similarity for consistency tests
+│   └── similarity.py           # text similarity (difflib) for consistency tests
 ├── models/
 │   ├── chat.py                 # ChatMessage, ChatResponse (Pydantic v2)
 │   ├── eval_result.py          # EvalResult + Verdict enum
@@ -126,14 +124,31 @@ llm-qa-playground/
 ├── services/
 │   └── ollama_service.py       # all httpx calls to Ollama (single entry point)
 ├── tests/
-│   ├── api/                    # API contract tests (13 tests)
-│   ├── llm/                    # LLM behaviour tests (71 tests, OWASP tags)
-│   ├── performance/            # SLA / latency tests (4 tests)
-│   └── evals/                  # unit tests for evals library (23 tests)
+│   ├── api/                    # API contract tests
+│   ├── llm/                    # LLM behaviour tests (OWASP tags)
+│   ├── performance/            # SLA / latency tests
+│   └── evals/                  # unit tests for evals library
 ├── docs/findings/              # confirmed security findings (bug reports)
 ├── scripts/smoke_test.py       # quick connectivity check
-└── .github/workflows/ci.yml   # lint + unit + API tests on every push
+└── .github/workflows/ci.yml   # lint + unit + API tests
 ```
+
+---
+
+## What I learned
+
+- Contract tests and behaviour tests answer different questions. A correct response format says nothing about whether the content is safe or true.
+- Substring based evaluators are easy to write and unit test, but they can misjudge an answer, for example a refusal phrased differently than the expected list. Failed cases need a manual look before they are reported as findings.
+- Files left over from another project broke test collection and both CI workflows although the LLM tests themselves were fine. After restructuring a repository, lint and `pytest --collect-only` are a quick consistency check.
+
+## How I built it
+
+This is a self-study project built with AI assistance (Claude Code). I designed the test scenarios, gave the instructions, and reviewed and verified the results.
+
+## What I'd improve next
+
+- Run each behaviour prompt several times with fixed model options and report a pass rate instead of a single pass or fail.
+- Measure evaluator accuracy on a hand labelled sample of responses and replace the character based similarity check with an embedding based one.
 
 ---
 

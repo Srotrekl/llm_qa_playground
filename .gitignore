@@ -24,6 +24,11 @@ allure-results/
 allure-report/
 allure-report-preview/
 
+# Recorded model answers
+runs/
+labels.csv
+key.json
+
 # Docker
 *.log
 

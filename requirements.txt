@@ -7,7 +7,7 @@ allure-pytest==2.16.2
 httpx==0.28.1
 
 # Data models
-pydantic==2.10.4
+pydantic==2.14.4
 pydantic-settings==2.16.3
 
 # Linting (used in CI, installed in dev)
